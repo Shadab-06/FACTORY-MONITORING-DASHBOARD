@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8">
+<button id="b" style="font-size:20px">Connect</button>
+<h2 id="s">Not connected</h2>
+<pre id="o"></pre>
+<script>
+    document.getElementById("b").onclick = async() => {
+        const s = document.getElementById("s"),
+            o = document.getElementById("o");
+        let bytes = 0,
+            text = "";
+        try {
+            const port = await navigator.serial.requestPort();
+            await port.open({
+                baudRate: 115200
+            });
+            await port.setSignals({
+                dataTerminalReady: false,
+                requestToSend: false
+            });
+            s.textContent = "Connected, bytes: 0";
+            const reader = port.readable.getReader(),
+                dec = new TextDecoder();
+            while (true) {
+                const {
+                    value,
+                    done
+                } = await reader.read();
+                if (done) break;
+                bytes += value.length;
+                text = (text + dec.decode(value, {
+                    stream: true
+                })).slice(-800);
+                s.textContent = "Connected, bytes: " + bytes;
+                o.textContent = text;
+            }
+        } catch (e) {
+            s.textContent = "ERROR: " + (e && e.name + " - " + e.message);
+        }
+    };
+</script>
